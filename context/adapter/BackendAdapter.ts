@@ -2,7 +2,7 @@ import { UserModel } from "@/model/UserModel";
 
 export interface BackendAdapter {
     // Health Check
-    healthCheck(): Promise<void>;
+    healthCheck(): Promise<HealthCheckResponse>;
 
     // Authentication
     register(data: UserModel): Promise<AuthResponse>;
@@ -47,7 +47,7 @@ export interface RegisterRequest {
 }
 
 export interface LoginRequest {
-    name: string;
+    name?: string;
     email: string;
     password: string;
 }
@@ -87,6 +87,10 @@ export interface Interest {
 export interface Connection {
     id: number;
     user_id: number;
+    status: string;
+}
+export interface HealthCheckResponse {
+    service: string;
     status: string;
 }
 

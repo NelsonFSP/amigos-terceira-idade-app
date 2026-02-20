@@ -2,10 +2,10 @@ import { UserModel } from "@/model/UserModel";
 import {
     Appointment,
     AuthResponse,
-    // filepath: d:\Documentos\Projetos\vs_codeprojects\Typescript\amigos-terceira-idade-app-main_v2\context\service\BackendService.ts
     BackendAdapter,
     Connection,
     CreateAppointmentRequest,
+    HealthCheckResponse,
     Interest,
     Invitation,
     LoginRequest,
@@ -18,7 +18,7 @@ export class BackendService implements BackendAdapter {
     private baseUrl: string;
     private accessToken: string | null = null;
 
-    constructor(baseUrl: string = process.env.REACT_APP_API_URL || "http://localhost:3000") {
+    constructor(baseUrl: string = "http://localhost:8080/api/v1") {
         this.baseUrl = baseUrl;
     }
 
@@ -45,15 +45,46 @@ export class BackendService implements BackendAdapter {
     }
 
     // Health Check
-    async healthCheck(): Promise<void> {
-        await this.request("GET", "/health");
+    async healthCheck(): Promise<HealthCheckResponse> {
+        const url = `${this.baseUrl}/health`;
+        console.log("Checking backend health at:", url);
+        try {           
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`Health check failed: ${response.status} ${response.statusText}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error("Health check failed:", error);
+            throw error;
+        }
+
     }
 
-    // Authentication
+    // Registration & Authentication
     async register(data: UserModel): Promise<AuthResponse> {
-        const response = await this.request<AuthResponse>("POST", "/auth/register", data);
-        this.accessToken = response.data.access_token;
-        return response;
+        const url = `${this.baseUrl}/auth/register`;
+        const body = JSON.stringify(data).replace(/userType/g, "user_type"); // Adjusting to backend's expected format
+        console.log("User data being sent for registration:", body);
+        try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: body,
+                });
+                if (!response.ok) {
+                    throw new Error(`Registration failed: ${response.status} ${response.statusText}`);
+                }
+                const result = await response.json();
+                this.accessToken = result.data.access_token;
+                return result;
+        } catch (error) {
+            console.error("Registration error:", error);
+            throw error;
+        }
     }
 
     async login(data: LoginRequest): Promise<AuthResponse> {

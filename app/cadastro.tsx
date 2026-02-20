@@ -1,11 +1,12 @@
 import type { UserModel } from "@/model/UserModel";
-import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { USER_TYPES } from "../constants/userTypesConst";
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { BackendAdapter, HealthCheckResponse } from "../context/adapter/BackendAdapter";
+import { BackendService } from "../context/service/BackedService";
 
 import {
-  ActivityIndicator,
   Button,
   Platform,
   ScrollView,
@@ -15,50 +16,32 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { BackendAdapter } from "../context/adapter/BackendAdapter";
-
-
-
 type UserType = typeof USER_TYPES[keyof typeof USER_TYPES];
 
 export default function Cadastro() {
-  
   const router = useRouter();
-  const user = {} as UserModel; // Aqui você pode pegar o usuário globalmente
+  const user = {} as UserModel;
+  const backend: BackendAdapter = new BackendService();
 
-  const [date, setDate] = useState(new Date());
-  const [showPicker, setShowPicker] = useState(false);
-  
-  const onChange = (event, selectedDate) => {
-    const currentDate = selectedDate || date;
-    setShowPicker(Platform.OS === 'ios'); // Keep picker open on iOS for inline mode
-    setDate(currentDate);
-  };
-
-  const showDatepicker = () => {
-    setShowPicker(true);
-  };
-
+  const [selectedDate, setSelectedDate] = useState<Date>();
   const [userType, setUserType] = useState<UserType>();
   const [step, setStep] = useState(1);
-  const [loading, setLoading] = useState(false);
 
   // Básico
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
-  const [phone, setPhone] = useState("");
-
-  // Localização
-  const [latitude, setLatitude] = useState<number | undefined>();
-  const [longitude, setLongitude] = useState<number | undefined>();
-  const [address, setAddress] = useState("");
 
   // Perfil
   const [bio, setBio] = useState("");
   const [interesses, setInteresses] = useState<string[]>([]);
+
+  const [show, setShow] = useState(false);
+
+  const showMode = () => {
+    setShow(true);
+  };
 
   const interestOptions = [
     "Leitura",
@@ -76,32 +59,6 @@ export default function Cadastro() {
     );
   };
 
-  const requestLocation = async () => {
-    setLoading(true);
-    try {
-      const { status } =
-        await Location.requestForegroundPermissionsAsync();
-
-      if (status !== "granted") {
-        alert("Permissão negada.");
-        setLoading(false);
-        return;
-      }
-
-      const location =
-        await Location.getCurrentPositionAsync({});
-
-      setLatitude(location.coords.latitude);
-      setLongitude(location.coords.longitude);
-
-      setAddress("Localização obtida com sucesso");
-    } catch (error) {
-      alert("Erro ao obter localização.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleNext = () => {
     if (step < 3) setStep(step + 1);
   };
@@ -110,20 +67,30 @@ export default function Cadastro() {
     if (step > 1) setStep(step - 1);
     else router.back();
   };
+  const handleCancel = () => {
+    router.replace("/");
+  };
 
 
-  const handleFinish = (backend: BackendAdapter) => {
-    console.log(step, loading, nome, email, dateOfBirth, phone, latitude, longitude, address, bio, interesses, userType);
+  async function handleFinish() {
     const currentYearDate = new Date().getFullYear();
-    const birthYear = new Date(date).getFullYear();
+    const birthYear = Platform.OS === "web" ? new Date(dateOfBirth).getFullYear() : selectedDate?.getFullYear() || currentYearDate;
     user.name = nome;
     user.email = email;
     user.age = currentYearDate - birthYear;
+    user.password = password;
     user.bio = bio;
-    user.userType = userType || USER_TYPES.VOLUNTARIO;
+    user.userType = userType || USER_TYPES.VOLUNTARIO;   
 
-    backend.register(user);
+    const healthCheckResponse: HealthCheckResponse = await backend.healthCheck();
     
+    console.log("Usuário registrado:", user);
+
+    if (healthCheckResponse.status === "ok") {
+      await backend.register(user);
+      console.log("Usuário registrado:", user);
+      alert("Cadastro realizado com sucesso! " + user.name);
+    }
     // Aqui depois você pode salvar globalmente
     router.replace("/");
   };
@@ -164,67 +131,44 @@ export default function Cadastro() {
             />
 
             <TextInput
-              placeholder="Data de nascimento"
-              value={dateOfBirth}
-              onChangeText={setDateOfBirth}
+              placeholder="Senha"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
               style={styles.input}
             />
 
-            
-            <View>
-              <Button onPress={showDatepicker} title="Select Date" />
-              <Text>Selected Date: {date.toLocaleDateString()}</Text>
+            {Platform.OS === "web" && (
+              <TextInput
+                placeholder="Data de nascimento (DD/MM/AAAA)"
+                defaultValue={new Date().toLocaleDateString()}
+                onChangeText={setDateOfBirth}
+                
+                style={styles.input}
+              />
+            )}
 
-              {showPicker && (
-                <DateTimePicker
-                  testID="dateTimePicker"
-                  value={date}
-                  mode="date" // can be "date", "time", or "datetime"
-                  is24Hour={true}
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'} // 'spinner' is often preferred for iOS
-                  onChange={onChange}
-                />
-              )}
-            </View>
-
-
-            <TextInput
-              placeholder="Telefone"
-              value={phone}
-              onChangeText={setPhone}
-              style={styles.input}
-            />
+            {Platform.OS === "android" &&  (
+              <View>
+                <Button onPress={showMode} title="Show date picker!" />
+                <Text>selected: {selectedDate?.toLocaleString()}</Text>
+                {show && (
+                  <DateTimePicker
+                    testID="dateTimePicker"
+                    value={new Date()}
+                    mode="date"
+                    onChange={(event: any, date?: Date) => {
+                      setSelectedDate(date);
+                    }}
+                  />
+                )}
+              </View>
+            )}      
           </>
         )}
 
         {/* STEP 2 */}
         {step === 2 && (
-          <>
-            <Text style={styles.title}>Localização</Text>
-
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={requestLocation}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>
-                  Obter Localização
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            {latitude && (
-              <Text style={styles.success}>
-                Localização capturada ✓
-              </Text>
-            )}
-          </>
-        )}
-
-        {/* STEP 3 */}
-        {step === 3 && (
           <>
             <Text style={styles.title}>Perfil</Text>
 
@@ -235,8 +179,6 @@ export default function Cadastro() {
               multiline
               style={[styles.input, { height: 100 }]}
             />
-
-
 
             <View style={styles.tagsContainer}>
               {interestOptions.map((interest) => (
@@ -266,7 +208,6 @@ export default function Cadastro() {
                 </TouchableOpacity>
               ))}
             </View>
-
             
             <View>
               <Text style={styles.title}>Tipo de perfil</Text>
@@ -305,8 +246,14 @@ export default function Cadastro() {
           >
             <Text>Voltar</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={handleCancel}
+          >
+            <Text>Cancelar</Text>
+          </TouchableOpacity>
 
-          {step < 3 ? (
+          {step < 2 ? (
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={handleNext}
