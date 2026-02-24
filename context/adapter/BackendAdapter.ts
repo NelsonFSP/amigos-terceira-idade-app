@@ -8,6 +8,7 @@ export interface BackendAdapter {
     register(data: UserModel): Promise<AuthResponse>;
     login(data: LoginRequest): Promise<AuthResponse>;
     refreshTokens(refreshToken: string): Promise<AuthResponse>;
+    logout(): Promise<void>;
 
     // Appointments
     createAppointment(data: CreateAppointmentRequest): Promise<Appointment>;
@@ -34,8 +35,8 @@ export interface BackendAdapter {
     getSuggestions(): Promise<UserSuggestion[]>;
 
     // Users
-    getUserProfile(userId: string): Promise<UserProfile>;
-    updateUserProfile(userId: string, data: UpdateProfileRequest): Promise<UserProfile>;
+    getUserProfile(): Promise<UserProfile>;
+    updateUserProfile(data: UpdateProfileRequest): Promise<UserProfile>;
     deactivateAccount(): Promise<void>;
 }
 
@@ -56,6 +57,7 @@ export interface AuthResponse {
     data: {
         access_token: string;
         refresh_token: string;
+        user: UserProfile;
     };
 }
 
@@ -106,9 +108,10 @@ export interface UserProfile {
     email: string;
     bio?: string;
     user_type: string;
+    phone?: string;
 }
 
 export interface UpdateProfileRequest {
-    name?: string;
+    phone?: string;
     bio?: string;
 }

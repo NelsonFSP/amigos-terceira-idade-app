@@ -22,7 +22,7 @@ export default function TabLayout() {
           ),
         }}
       />
-
+{/* 
       <Tabs.Screen
         name="agenda"
         options={{
@@ -31,14 +31,24 @@ export default function TabLayout() {
             <Ionicons name="calendar" size={24} color={color} />
           ),
         }}
-      />
+      /> */}
 
-      <Tabs.Screen
+      {/* <Tabs.Screen
         name="familiar"
         options={{
           title: "Familiar",
           tabBarIcon: ({ color }) => (
             <Ionicons name="people" size={24} color={color} />
+          ),
+        }}
+      /> */}
+
+      <Tabs.Screen
+            name="matchs"
+            options={{
+            title: "Matchs",
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="heart" size={24} color={color} />
           ),
         }}
       />
@@ -53,15 +63,6 @@ export default function TabLayout() {
         }}
       />
 
-       <Tabs.Screen
-       name="matchs"
-       options={{
-       title: "Matchs",
-       tabBarIcon: ({ color }) => (
-        <Ionicons name="heart" size={24} color={color} />
-    ),
-  }}
-/>
       <Tabs.Screen
         name="configuracoes"
         options={{

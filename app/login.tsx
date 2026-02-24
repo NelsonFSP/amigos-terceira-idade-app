@@ -9,9 +9,6 @@ import { setToken } from "@/store/slices/authSlice";
 
 const backendService: BackendAdapter = new BackendService();
 
-
-
-
 export default function Login() {
   const dispatch = useAppDispatch();
   const [email, setEmail] = useState("");
@@ -32,9 +29,11 @@ export default function Login() {
         try {
 
           if (Platform.OS === 'web') {
+            localStorage.setItem("refresh_token", response.data.refresh_token);
             localStorage.setItem('user_jwt', response.data.access_token);
           } else {
             await SecureStore.setItemAsync('user_jwt', response.data.access_token);
+            await SecureStore.setItemAsync("refresh_token", response.data.refresh_token);
           }
         } catch (secureStoreError) {
           console.warn('SecureStore error, falling back to AsyncStorage:', secureStoreError);

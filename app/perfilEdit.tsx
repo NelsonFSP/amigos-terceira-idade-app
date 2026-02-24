@@ -1,6 +1,10 @@
+import { UserProfile } from "@/context/adapter/BackendAdapter";
+import { BackendService } from "@/context/service/BackedService";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+
+const backendService: BackendAdapter = new BackendService();
 
 export default function Perfil() {
   const router = useRouter();
@@ -11,6 +15,22 @@ export default function Perfil() {
   const [idade, setIdade] = useState("");
   const [tipo, setTipo] = useState("");
   const [interesses, setInteresses] = useState("");
+
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    async function loadProfile() {
+        try {
+          const data = await backendService.getUserProfile();
+          setProfile(data);
+        } catch (error) {
+          console.error(error);
+        }
+        console.log("joana")
+      }
+    loadProfile();
+  }, []);
+
 
   const salvarPerfil = () => {
     if (!nome || !email) {
